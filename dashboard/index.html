@@ -1,0 +1,177 @@
+<!doctype html>
+<!-- Token Radar dashboard (radar-5). Static: data.js holds the board,
+     app.js renders it, app.css styles it. No network requests. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<!-- The page title states the ranking basis up front. -->
+<title>Token Radar — 198 launch candidates, ranked by expected value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<!-- Header: snapshot stamp, title, and the one-line pitch. -->
+<header class="top">
+  <div class="wrap">
+    <p class="kicker">SEALED SNAPSHOT &middot; 2026-11-14 &middot; 758 PROTOCOLS &middot; RADAR-5</p>
+    <h1>Token Radar</h1>
+    <p class="sub">198 protocols with no token yet, ranked by <b>expected value</b> — what a token would be worth if it launches, times the chance it launches.
+      Every number below is fitted on the snapshot's own figures; nothing here names a protocol the model was told to like.</p>
+  </div>
+</header>
+<!-- The board, the evidence, the scatter, and the footer. -->
+<main class="wrap">
+  <!-- Headline numbers: five cards, each with its own baseline. -->
+  <section id="kpis" class="kpis" aria-label="Headline numbers"></section>
+  <!-- Integrity: five facts a reader can check at a glance. -->
+  <section id="integrity" class="integrity" aria-label="Integrity strip"></section>
+  <!-- Accounting: where the 758 snapshot protocols went. -->
+  <section class="account" aria-label="Protocol accounting">
+    <h2>Where the 758 protocols went</h2>
+    <div class="bar" id="acct-bar"></div>
+    <p class="acct-note" id="acct-note"></p>
+  </section>
+  <!-- Evidence: the value model, the token odds, and the rank ranges. -->
+  <section class="evidence" aria-label="Evidence">
+    <div id="panel-value" class="panel"></div>
+    <div id="panel-odds" class="panel"></div>
+    <div id="panel-ranges" class="panel"></div>
+  </section>
+  <!-- The board: tabs, filters, the ranked table, compare, what-if. -->
+  <section class="board" aria-label="The board">
+    <!-- Tabs switch between the board, the ledger, live tokens, and the model. -->
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-tab="board" role="tab">Board</button>
+      <button class="tab" data-tab="ledger" role="tab">Ledger &middot; all protocols</button>
+      <button class="tab" data-tab="live" role="tab">Live tokens &middot; priced comps</button>
+      <button class="tab" data-tab="model" role="tab">Model &amp; validation</button>
+    </div>
+    <!-- Filters re-price and re-rank the whole board in the browser. -->
+    <div class="filters" id="filters">
+      <label>Verdict
+        <select id="f-verdict">
+          <option value="">All verdicts</option>
+          <option value="FARM">FARM</option>
+          <option value="MARGINAL">MARGINAL</option>
+          <option value="SKIP">SKIP</option>
+        </select>
+      </label>
+      <label>Ticket
+        <select id="f-ticket">
+          <option value="1000">$1,000</option>
+          <option value="2500">$2,500</option>
+          <option value="5000" selected>$5,000</option>
+          <option value="10000">$10,000</option>
+          <option value="25000">$25,000</option>
+        </select>
+      </label>
+      <label>Drop share
+        <select id="f-drop">
+          <option value="0.025">2.5%</option>
+          <option value="0.05">5%</option>
+          <option value="0.075" selected>7.5%</option>
+          <option value="0.10">10%</option>
+          <option value="0.15">15%</option>
+        </select>
+      </label>
+      <label>Horizon
+        <select id="f-horizon">
+          <option value="4">4 weeks</option>
+          <option value="8">8 weeks</option>
+          <option value="12" selected>12 weeks</option>
+          <option value="26">26 weeks</option>
+        </select>
+      </label>
+      <label>Category
+        <select id="f-cat"><option value="">All categories</option></select>
+      </label>
+      <label>Chain
+        <select id="f-chain"><option value="">All chains</option></select>
+      </label>
+      <label class="search">Search <input id="f-q" type="search" placeholder="name or slug" autocomplete="off"></label>
+      <button id="f-reset" type="button">Reset</button>
+    </div>
+    <p class="count" id="count"></p>
+    <div class="whatif" id="whatif" aria-label="What-if: re-price the whole board"></div>
+    <!-- The ranked table: click a header to sort, a row to open its detail. -->
+    <div class="tablewrap">
+      <table id="board-table">
+        <thead>
+          <tr>
+            <th class="cmpcol" title="Tick up to 3 rows to compare">&#10003;</th>
+            <th data-sort="rank"># &middot; range</th>
+            <th data-sort="name">Protocol</th>
+            <th data-sort="tvl_usd">TVL</th>
+            <th data-sort="change_7d">7D</th>
+            <th data-sort="age_days">No-token age</th>
+            <th data-sort="token_odds">Token odds</th>
+            <th data-sort="launch_value_usd">If it launches</th>
+            <th data-sort="implied_value_usd">Implied value &middot; P25&ndash;P75</th>
+            <th data-sort="verdict">Verdict &middot; net of fees</th>
+            <th data-sort="net_per_hour_usd">Net / hour</th>
+          </tr>
+        </thead>
+        <tbody id="board-body"></tbody>
+      </table>
+    </div>
+    <div class="tablewrap" hidden id="ledger-wrap">
+      <table id="ledger-table">
+        <thead>
+          <tr>
+            <th>Protocol</th>
+            <th>Category</th>
+            <th>TVL</th>
+            <th>Status</th>
+            <th>Reason</th>
+            <th>Rank</th>
+          </tr>
+        </thead>
+        <tbody id="ledger-body"></tbody>
+      </table>
+    </div>
+    <div class="tablewrap" hidden id="live-wrap">
+      <table id="live-table">
+        <thead>
+          <tr>
+            <th>Protocol</th>
+            <th>Category</th>
+            <th>Chains</th>
+            <th>TVL</th>
+            <th>Market cap</th>
+            <th>mcap / TVL</th>
+            <th>7D</th>
+          </tr>
+        </thead>
+        <tbody id="live-body"></tbody>
+      </table>
+    </div>
+    <div id="model-wrap" hidden></div>
+    <div class="compare" id="compare" aria-label="Compare up to three protocols"></div>
+  </section>
+  <!-- Scatter: implied value against size, log scales, fit line at median age. -->
+  <section class="scatter" aria-label="Implied value against size">
+    <h2>Implied value against size</h2>
+    <p>Every dot is a ranked protocol. The dashed line is the size curve itself — what a token would be worth if it launched — and each dot sits below it by its token odds.
+      Hover a dot to name it.</p>
+    <canvas id="scatter" width="880" height="360"></canvas>
+    <p class="scatter-note" id="scatter-note">Hover a dot to name it.</p>
+  </section>
+  <!-- Set aside, not hidden: the protocols that never made the board. -->
+  <section class="never" id="never" aria-label="Never ranked"></section>
+  <footer class="foot">
+    <p>Built from the sealed snapshot only. No prices after 2026-11-14, no outside data, no names hardcoded.
+      Recompute any row: launch value &times; token odds = implied value; the farm slice is (ticket &divide; TVL) &times; drop share &times; implied value, minus gas.</p>
+    <p id="foot-check"></p>
+  </footer>
+</main>
+<!-- Detail drawer: one protocol's figures, farm plan, and recompute check. -->
+<aside class="drawer" id="drawer" aria-label="Protocol detail" hidden>
+  <button class="drawer-close" id="drawer-close" type="button">&times; Close</button>
+  <div id="drawer-body"></div>
+</aside>
+<!-- data.js first (the board), then app.js (the rendering). -->
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
